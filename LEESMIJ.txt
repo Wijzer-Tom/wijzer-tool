@@ -1,0 +1,30 @@
+Wijzer – Plannen en fiches (offline-versie voor iPad)
+=====================================================
+
+Deze map is de annotatietool als app die volledig offline werkt.
+Ze moet één keer op een webadres staan. Daarna installeer je ze op de iPad.
+
+1. Online zetten (één keer, gratis, via GitHub Pages)
+   - Maak een gratis account op github.com (of log in).
+   - Nieuwe repository, bv. "wijzer-tool" (Public).
+   - "Add file" > "Upload files": sleep ALLE bestanden en de map "lib" uit deze map erin > Commit.
+   - Settings > Pages > Source: "Deploy from a branch", branch "main", map "/ (root)" > Save.
+   - Na een minuut staat de tool op https://<jouw-naam>.github.io/wijzer-tool/
+
+2. Installeren op de iPad
+   - Open dat adres in Safari (met internet).
+   - Deel-knop > "Zet op beginscherm".
+   - Open de app één keer vanaf het beginscherm met internet. Vanaf dan werkt ze ook zonder bereik.
+
+3. Eerste keer in de app
+   - "Sjabloon kiezen": kies Sjabloon destructief asbestattest.dotm (uit OneDrive/Bestanden).
+   - "Handtekening kiezen": een png of jpg van je handtekening (optioneel).
+   Beide blijven op de iPad bewaard.
+
+4. Werken
+   - Fiches, plannen, analyseverslag en foto's invullen. Alles wordt automatisch op de iPad bewaard.
+   - "Word-document maken" > "Delen / bewaren in Bestanden" > kies Word, of bewaar in OneDrive.
+   - Een attest dat je al begon: "In bestaand attest zetten…".
+
+Een nieuwe versie van de tool? Upload de nieuwe bestanden in dezelfde repository.
+De app haalt de update op zodra de iPad weer online is.
