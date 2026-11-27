@@ -1,5 +1,5 @@
 /* Wijzer annotatietool – offline werken: alles wordt bij het eerste bezoek bewaard */
-var CACHE = "wijzer-tool-202611271307";
+var CACHE = "wijzer-tool-202611271550";
 var FILES = ["./", "./index.html", "./manifest.webmanifest", "./lib/pdf.min.js", "./lib/pdf.worker.min.js", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
