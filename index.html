@@ -355,6 +355,7 @@ section.work{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
     <div class="note" id="dm-info"></div>
     <label class="opt"><input type="radio" name="dm" value="replace" checked> <span><b>Vervangen</b>: de fiches, plannen, analyseverslagen en foto's die al in het attest staan, worden vervangen door die van de tool.</span></label>
     <label class="opt"><input type="radio" name="dm" value="append"> <span><b>Erbij zetten</b>: wat al in het attest staat, blijft staan; de tool zet alles erachter.</span></label>
+    <label class="opt" id="dm-same-wrap" hidden><input type="checkbox" id="dm-same" checked> <span><b>Opslaan in hetzelfde bestand</b>: het attest wordt overschreven (sluit het eerst in Word). Uitgevinkt krijg je een nieuw bestand '… (aangevuld)'.</span></label>
     <div class="btns"><button class="btn" id="dm-cancel" type="button">Annuleren</button><button class="btn primary" id="dm-ok" type="button">Word-document maken</button></div>
   </div>
 </div>
@@ -1681,7 +1682,7 @@ async function wordData(){
   return out;
 }
 var bezig=false;
-async function maakWord(buf,mode,bron){
+async function maakWord(buf,mode,bron,handle){
   if(bezig)return; bezig=true; cancelDraft();
   var btn=$("btn-word"),oud=btn.textContent; btn.disabled=true; btn.textContent="Bezig…";
   try{
@@ -1698,6 +1699,16 @@ async function maakWord(buf,mode,bron){
     if(i.handtekening)delen.push("de handtekening");
     var naam=safeName((S.project||bron||"asbestattest").replace(/\.(docx|dotx|dotm)$/i,""))+(bron?"":" - destructief asbestattest")+".docx";
     if(bron)naam=safeName(bron.replace(/\.docx$/i,"")+" (aangevuld)")+".docx";
+    if(handle){
+      try{
+        if(handle.requestPermission&&(await handle.requestPermission({mode:"readwrite"}))!=="granted")throw new Error("geen toestemming");
+        var w=await handle.createWritable(); await w.write(r.blob); await w.close();
+        showHint(handle.name+" is bijgewerkt en opgeslagen. Erin staan: "+delen.join(", ")+".");
+        return;
+      }catch(err){
+        showHint("Kon niet in "+handle.name+" opslaan"+(err&&/NoModification|InvalidState|lock/i.test((err.name||"")+(err.message||""))?" – staat het nog open in Word? Sluit het en probeer opnieuw.":".")+" Je krijgt nu een nieuw bestand.");
+      }
+    }
     await save(naam,r.blob,"Erin staan: "+delen.join(", ")+".");
   }catch(err){
     showHint((err&&err.message)||"Het Word-document kon niet gemaakt worden.");
@@ -1718,23 +1729,39 @@ $("file-tpl").onchange=async function(e){
     renderWordBox(); showHint("Sjabloon "+f.name+" is bewaard op dit toestel.");
   }catch(err){showHint(f.name+" kon niet gelezen worden. Kies een Word-bestand (.dotm, .dotx of .docx).")}
 };
-var bestaandBuf=null,bestaandNaam="";
-$("btn-bestaand").onclick=function(){$("file-bestaand").click()};
-$("file-bestaand").onchange=async function(e){
-  var f=e.target.files[0]; e.target.value=""; if(!f)return;
+var bestaandBuf=null,bestaandNaam="",bestaandHandle=null;
+var kanTerugschrijven=typeof window.showOpenFilePicker==="function"&&window.isSecureContext;
+async function bestaandGekozen(f,handle){
   try{
     var buf=await readAs(f,"readAsArrayBuffer"),c=await WijzerDocx.check(buf);
     if(!c.ok){showHint(c.msg);return}
-    bestaandBuf=buf; bestaandNaam=f.name;
-    $("dm-info").textContent="Attest: "+f.name+". Je krijgt een nieuw bestand; het origineel blijft ongewijzigd.";
+    bestaandBuf=buf; bestaandNaam=f.name; bestaandHandle=handle||null;
+    $("dm-same-wrap").hidden=!bestaandHandle; $("dm-same").checked=true;
+    $("dm-info").textContent="Attest: "+f.name+"."+(bestaandHandle?"":" Je krijgt een nieuw bestand; het origineel blijft ongewijzigd.");
     $("dlg-mode").hidden=false;
   }catch(err){showHint(f.name+" kon niet gelezen worden.")}
+}
+$("btn-bestaand").onclick=async function(){
+  if(!kanTerugschrijven){$("file-bestaand").click();return}
+  try{
+    var hs=await window.showOpenFilePicker({multiple:false,excludeAcceptAllOption:false,types:[{description:"Word-attest",accept:{"application/vnd.openxmlformats-officedocument.wordprocessingml.document":[".docx"]}}]});
+    if(!hs||!hs[0])return;
+    await bestaandGekozen(await hs[0].getFile(),hs[0]);
+  }catch(err){
+    if(err&&err.name==="AbortError")return;
+    $("file-bestaand").click();
+  }
 };
-$("dm-cancel").onclick=function(){$("dlg-mode").hidden=true;bestaandBuf=null};
+$("file-bestaand").onchange=async function(e){
+  var f=e.target.files[0]; e.target.value=""; if(!f)return;
+  await bestaandGekozen(f,null);
+};
+$("dm-cancel").onclick=function(){$("dlg-mode").hidden=true;bestaandBuf=null;bestaandHandle=null};
 $("dm-ok").onclick=function(){
   var mode=(document.querySelector('input[name="dm"]:checked')||{}).value||"replace";
+  var h=bestaandHandle&&$("dm-same").checked?bestaandHandle:null;
   $("dlg-mode").hidden=true;
-  if(bestaandBuf)maakWord(bestaandBuf,mode,bestaandNaam);
+  if(bestaandBuf)maakWord(bestaandBuf,mode,bestaandNaam,h);
 };
 $("btn-sig").onclick=function(){$("file-sig").click()};
 $("file-sig").onchange=async function(e){
